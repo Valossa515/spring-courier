@@ -17,7 +17,7 @@ fire-and-forget e não oferece essa garantia atômica.
 <dependency>
     <groupId>io.github.valossa515</groupId>
     <artifactId>spring-courier-outbox</artifactId>
-    <version>15.1.0</version>
+    <version>15.2.0</version>
 </dependency>
 ```
 
