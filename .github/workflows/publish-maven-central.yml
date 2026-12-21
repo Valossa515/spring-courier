@@ -1,10 +1,13 @@
 name: Publish to Maven Central
 
 on:
-  # Triggered only by a published GitHub Release. The tag push is handled by
-  # release-on-tag.yml, which creates the Release; listening to both `push:
-  # tags` and `release: published` here would run this workflow twice and make
-  # two concurrent deployments collide on the same Maven coordinate.
+  # Two ways in, never both for the same tag:
+  # - `release: published`, when a maintainer publishes a Release from the UI;
+  # - `workflow_dispatch` on the tag, sent by release-on-tag.yml after it
+  #   creates the Release for a pushed tag (a Release created with
+  #   GITHUB_TOKEN does not fire `release: published`), or run by hand.
+  # Do not add `push: tags` here: it would run alongside one of the above and
+  # make two concurrent deployments collide on the same Maven coordinate.
   release:
     types: [published]
   workflow_dispatch:
@@ -43,9 +46,11 @@ jobs:
       # ("Component already exists"), after the whole build. Fail here instead,
       # before any signing or upload.
       - name: Check tag matches POM version
-        if: ${{ github.event_name == 'release' }}
+        # Release event, or a dispatch on a tag that does not override the
+        # version (an explicit `version` input is set by the next step).
+        if: ${{ github.event_name == 'release' || (github.ref_type == 'tag' && github.event.inputs.version == '') }}
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           set -euo pipefail
           POM_VERSION="$(./mvnw -q -B -ntp help:evaluate -Dexpression=project.version -DforceStdout)"

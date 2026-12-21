@@ -145,6 +145,12 @@ gpg --keyserver keys.openpgp.org --send-keys ABCD1234EFGH5678
 
 4. **The GitHub Action will be triggered automatically** and publish to Maven Central.
 
+> Alternatively, push the tag instead of creating the Release by hand
+> (`git tag v1.0.0 <merge-commit> && git push origin v1.0.0`):
+> `release-on-tag.yml` creates the Release and dispatches the publish workflow.
+> Either way, **tag a commit whose POMs already carry that version**: the
+> publish workflow stops before signing if the tag and `project.version` differ.
+
 #### Option 2: Via Workflow Dispatch (Manual)
 
 1. Go to: `Actions` > `Publish to Maven Central`
