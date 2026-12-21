@@ -37,6 +37,24 @@ jobs:
           server-username: SONATYPE_USERNAME
           server-password: SONATYPE_PASSWORD
 
+      # A release tag must point at a commit whose POMs already carry that
+      # version. Otherwise the reactor is signed and uploaded under the
+      # previous version, and the Central Portal only rejects it at validation
+      # ("Component already exists"), after the whole build. Fail here instead,
+      # before any signing or upload.
+      - name: Check tag matches POM version
+        if: ${{ github.event_name == 'release' }}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          POM_VERSION="$(./mvnw -q -B -ntp help:evaluate -Dexpression=project.version -DforceStdout)"
+          if [ "${TAG#v}" != "$POM_VERSION" ]; then
+            echo "::error::Tag ${TAG} does not match the POM version ${POM_VERSION}. Bump the version (./scripts/bump-version.sh ${TAG#v} or the Bump Version workflow), merge it, then tag that commit."
+            exit 1
+          fi
+          echo "Tag ${TAG} matches POM version ${POM_VERSION}."
+
       - name: Import GPG Key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
