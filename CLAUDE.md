@@ -64,8 +64,8 @@ spring-courier/                  # reactor root (spring-courier-parent, packagin
 │       │       ├── testing/        # CourierTestSupport (user-facing test helper)
 │       │       └── validation/     # ValidationBehavior, JakartaValidationBehavior, Validator
 │       ├── main/resources/
-│       │   ├── application.properties
-│       │   └── META-INF/spring/    # Spring Boot autoconfiguration imports
+│       │   └── META-INF/           # spring/ autoconfiguration imports + config metadata
+│       │                           #   (no application.properties: consumers would load it)
 │       └── test/java/...           # 70+ test files mirroring main structure
 ├── sonar-project.properties
 ├── README.md                   # User-facing docs (in Portuguese)
