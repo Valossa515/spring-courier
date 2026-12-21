@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  # Needed to dispatch publish-maven-central.yml (see the last step).
+  actions: write
 
 jobs:
   create-release:
@@ -19,6 +21,7 @@ jobs:
           fetch-depth: 0
 
       - name: Create GitHub Release
+        id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
@@ -27,6 +30,7 @@ jobs:
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; nothing to do."
+            echo "created=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -56,3 +60,18 @@ jobs:
             --title "$TAG" \
             --notes-file "$NOTES_FILE" \
             --verify-tag
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      # A release created with GITHUB_TOKEN does not trigger other workflows,
+      # so publish-maven-central.yml's `release: published` never fires for it
+      # (v15.2.0 was tagged, got its release, and was never published).
+      # workflow_dispatch is the exception GitHub allows from GITHUB_TOKEN.
+      # It runs only when the release was created above: a release published
+      # from the UI already triggers the publish on its own, and dispatching
+      # too would start a second, colliding deployment.
+      - name: Dispatch Maven Central publish
+        if: ${{ steps.release.outputs.created == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh workflow run publish-maven-central.yml --ref "$TAG"

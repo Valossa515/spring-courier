@@ -463,7 +463,14 @@ JaCoCo is configured to generate reports at `target/site/jacoco/`. Coverage excl
 
 ### `.github/workflows/publish-maven-central.yml`
 
-- **Triggers:** GitHub Release published, tag push (`v*`), or manual `workflow_dispatch`
+- **Triggers:** GitHub Release published (from the UI), or `workflow_dispatch`
+  (manual, or sent by `release-on-tag.yml`). A tag push (`v*`) goes through
+  `release-on-tag.yml`, which creates the Release and then dispatches this
+  workflow on the tag, because a Release created with `GITHUB_TOKEN` does not
+  fire `release: published`.
+- First checks that the release tag matches `project.version` (skipped only for
+  a dispatch with an explicit `version` input) and fails before signing on a
+  mismatch, e.g. a tag on a commit that was never bumped.
 - Runs `./mvnw clean deploy -Prelease`: signs artifacts with GPG and lets the
   `central-publishing-maven-plugin` aggregate the **whole reactor** (parent POM
   + every module's jar/sources/javadoc/POM, with signatures and checksums) into
@@ -578,7 +585,9 @@ See `CONTRIBUTING.md` for the full release checklist. High-level steps:
    also update the version references in `README.md`, `README.pt-BR.md` and
    this file.
 2. Commit and push changes
-3. Create a GitHub Release (triggers `publish-maven-central.yml`)
+3. Create a GitHub Release (triggers `publish-maven-central.yml`), or push a
+   `vX.Y.Z` tag on the bumped commit (`release-on-tag.yml` creates the Release
+   and dispatches the publish)
 4. Artifacts are signed with GPG and the whole reactor is uploaded to the
    Sonatype Central Portal as a single bundle. Because `autoPublish=false`, the
    deployment stops at **VALIDATED** — review it and press **Publish** in the
